@@ -1,120 +1,172 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
 import './App.css'
 
+const PRICE_PER_COKE = 0.002 // ETH
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [machineBalance, setMachineBalance] = useState(100)
+  const [userBalance, setUserBalance] = useState(0)
+  const [purchaseAmount, setPurchaseAmount] = useState(1)
+  const [restockAmount, setRestockAmount] = useState(10)
+  const [isOwner, setIsOwner] = useState(false)
+  const [message, setMessage] = useState(null)
+  const [messageType, setMessageType] = useState('info')
+
+  function showMessage(text, type = 'success') {
+    setMessage(text)
+    setMessageType(type)
+    setTimeout(() => setMessage(null), 3000)
+  }
+
+  function handlePurchase() {
+    const amount = parseInt(purchaseAmount, 10)
+    if (!amount || amount <= 0) {
+      showMessage('Please enter a valid amount.', 'error')
+      return
+    }
+    if (amount > machineBalance) {
+      showMessage('Not enough items in stock to complete this purchase.', 'error')
+      return
+    }
+    setMachineBalance((prev) => prev - amount)
+    setUserBalance((prev) => prev + amount)
+    showMessage(
+      `🎉 You purchased ${amount} Coke${amount > 1 ? 's' : ''}! Paid ${(amount * PRICE_PER_COKE).toFixed(3)} ETH.`,
+      'success'
+    )
+  }
+
+  function handleRestock() {
+    const amount = parseInt(restockAmount, 10)
+    if (!amount || amount <= 0) {
+      showMessage('Please enter a valid restock amount.', 'error')
+      return
+    }
+    setMachineBalance((prev) => prev + amount)
+    showMessage(`✅ Restocked ${amount} Coke${amount > 1 ? 's' : ''}!`, 'success')
+  }
+
+  const totalCost = (purchaseAmount * PRICE_PER_COKE).toFixed(3)
+  const stockPercent = Math.min(100, (machineBalance / 100) * 100)
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <header className="header">
+        <div className="logo-icon">🥤</div>
+        <h1>Coke Vending Machine</h1>
+        <p className="subtitle">Price: {PRICE_PER_COKE} ETH per can</p>
+      </header>
 
-      <div className="ticks"></div>
+      {message && (
+        <div className={`toast toast--${messageType}`}>{message}</div>
+      )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <main className="main">
+        {/* Machine Panel */}
+        <div className="machine-panel">
+          <div className="machine-screen">
+            <div className="screen-label">MACHINE STOCK</div>
+            <div className="stock-number">{machineBalance}</div>
+            <div className="stock-label">cans remaining</div>
+            <div className="stock-bar">
+              <div
+                className="stock-bar__fill"
+                style={{ width: `${stockPercent}%` }}
+              />
+            </div>
+          </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <div className="cans-display">
+            {Array.from({ length: Math.min(machineBalance, 12) }).map((_, i) => (
+              <span key={i} className="can">🥤</span>
+            ))}
+            {machineBalance > 12 && (
+              <span className="can-more">+{machineBalance - 12} more</span>
+            )}
+            {machineBalance === 0 && (
+              <span className="out-of-stock">OUT OF STOCK</span>
+            )}
+          </div>
+        </div>
+
+        {/* Purchase Panel */}
+        <div className="action-panel">
+          <section className="card">
+            <h2>🛒 Purchase Cokes</h2>
+            <div className="field">
+              <label htmlFor="purchase-amount">Amount</label>
+              <input
+                id="purchase-amount"
+                type="number"
+                min="1"
+                max={machineBalance}
+                value={purchaseAmount}
+                onChange={(e) => setPurchaseAmount(e.target.value)}
+              />
+            </div>
+            <div className="cost-display">
+              Total cost: <strong>{totalCost} ETH</strong>
+            </div>
+            <button
+              className="btn btn--primary"
+              onClick={handlePurchase}
+              disabled={machineBalance === 0}
+            >
+              {machineBalance === 0 ? 'Out of Stock' : 'Buy Now'}
+            </button>
+          </section>
+
+          {/* User Balance */}
+          <section className="card card--balance">
+            <h2>🎒 Your Cokes</h2>
+            <div className="balance-number">{userBalance}</div>
+            <p className="balance-label">can{userBalance !== 1 ? 's' : ''} purchased</p>
+          </section>
+
+          {/* Owner Panel */}
+          <section className="card card--owner">
+            <div className="owner-toggle">
+              <label className="toggle-label" htmlFor="owner-switch">
+                👑 Owner Mode
+              </label>
+              <button
+                id="owner-switch"
+                className={`toggle-btn ${isOwner ? 'toggle-btn--on' : ''}`}
+                onClick={() => setIsOwner((v) => !v)}
+              >
+                {isOwner ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            {isOwner && (
+              <div className="restock-form">
+                <div className="field">
+                  <label htmlFor="restock-amount">Restock Amount</label>
+                  <input
+                    id="restock-amount"
+                    type="number"
+                    min="1"
+                    value={restockAmount}
+                    onChange={(e) => setRestockAmount(e.target.value)}
+                  />
+                </div>
+                <button className="btn btn--owner" onClick={handleRestock}>
+                  Restock Machine
+                </button>
+              </div>
+            )}
+
+            {!isOwner && (
+              <p className="owner-hint">Enable to access owner controls</p>
+            )}
+          </section>
+        </div>
+      </main>
+
+      <footer className="footer">
+        <p>Smart contract price: {PRICE_PER_COKE} ETH · Max stock: 100 cans</p>
+      </footer>
+    </div>
   )
 }
 
